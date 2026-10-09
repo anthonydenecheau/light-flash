@@ -20,7 +20,8 @@ et ne contiennent **aucune mention de Claude** : pas de `Co-Authored-By`, pas de
 - Source lumineuse : ruban **WS2812B 5 V, 1 m, 144 LED, IP65**. Données sur **GPIO3** (RMT canal 1)
   via un adaptateur de niveau 74AHCT125 et une résistance de 330 Ω. Alimentation secteur 5 V
   5 A par jack (plafond logiciel 3 A) **et piles** (décidé le 2026-10-09) : entrée 3 à 12 V
-  régulée à 5 V sur la carte support (module Pololu S13V30F5), priorité automatique au secteur
+  régulée à 5 V sur la carte support (module Pololu S13V30F5, ou S13V15F5 avec plafond 0,8 A),
+  priorité automatique au secteur
   (diode + coupure du régulateur), plafond logiciel 1 A sur piles ; source lue sur **GPIO5**
   (secteur présent, numérique) et tension des piles sur **GPIO4** (ADC1 canal 4, diviseur
   100 kΩ / 20 kΩ) ; GPIO0 et GPIO1 sont pris par le quartz 32 kHz de la carte. Masse commune.
@@ -37,6 +38,8 @@ et ne contiennent **aucune mention de Claude** : pas de `Co-Authored-By`, pas de
   paramètres à confirmer,
   schéma, liste d'achats, interface avec la carte, tests de réception, livrables) ; `make dossier`
   en produit le PDF à envoyer (`dist/FABRICATION.pdf`, feuille de style `assets/dossier.css`) ;
+  `ACHATS.md` = la même liste chiffrée avec les références Gotronic et Farnell (prix du
+  2026-10-09, ≈ 110 € hors port) et les écarts retenus faute de disponibilité en France ;
   `HARDWARE.md` reste la référence interne ; tâches dans `BACKLOG.md` §6. Côté projet restent le
   firmware, le firmware de réception à flasher sur la carte remise au réalisateur, et la réception.
 - `MANUEL.md` est le manuel **utilisateur** (pas développeur) : français, sans commande ni jargon,

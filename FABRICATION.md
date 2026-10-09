@@ -38,10 +38,10 @@ fusible, la section des pistes et des fils, et le plafond imposé par le logicie
 |---|---|---|
 | Forme de l'applique | décidée après fabrication, ruban en main | sans effet sur la carte support |
 | Longueur de ruban | les 144 LED livrées entières, préparées aux deux bouts ; coupe éventuelle (par exemple à 108 LED) décidée après essais | sans effet sur la carte support, dimensionnée pour 144 LED |
-| Alimentation secteur | bloc 5 V, 5 A, jack 5,5 × 2,1 mm | à confirmer |
+| Alimentation secteur | bloc 5 V, 4 A (Mean Well GST25E05-P1J), jack 5,5 × 2,1 mm | à confirmer |
 | Alimentation par piles | entrée de 3 à 12 V régulée à 5 V sur la carte support : coupleur de 4 piles AA (alcalines ou NiMH), ou tout autre pack de 3 à 12 V (Li-ion 2S protégé, batterie USB) | type de piles à confirmer |
 | Priorité des sources | le secteur dès qu'il est branché, les piles sinon, sans manipulation | fixé |
-| Plafond de courant imposé par le logiciel | 3 A sur secteur (jusqu'à 4 A possible avec le bloc de 5 A), 1 A sur piles | à confirmer |
+| Plafond de courant imposé par le logiciel | 3 A sur secteur (bloc de 4 A), 1 A sur piles (0,8 A si le régulateur retenu est le modèle 1,5 A) | à confirmer |
 | Fusible | 5 A sur le rail +5 V, commun aux deux sources | fixé |
 | Injection du 5 V | aux deux extrémités du ruban, par le même connecteur | fixé |
 | Bouton de façade | un poussoir à contact momentané, sur connecteur | fixé |
@@ -187,20 +187,20 @@ sur plaque à pastilles, renfort par un fil de cuivre étamé de 0,8 mm²). Le c
 que le réalisateur commande lui-même. Chez un distributeur généraliste (Mouser, Farnell, RS,
 Conrad) ou un revendeur pour amateurs (Gotronic, Lextronic ; le module Pololu s'y trouve aussi).
 Le bloc secteur, l'embase jack et le régulateur méritent les références indiquées ; pour le reste,
-n'importe quelle marque convient. Ordre de grandeur : 80 € avec les piles NiMH et leur chargeur ;
-le régulateur est le poste le plus cher.
+n'importe quelle marque convient. Liste chiffrée, références Gotronic et Farnell comprises, dans
+`ACHATS.md` : environ 110 € avec les accus NiMH et leur chargeur, hors port.
 
 | Qté | Composant | Caractéristiques | Exemple de référence |
 |---|---|---|---|
-| 1 | Bloc secteur | 5 V, 5 A, fiche jack 5,5 × 2,1 mm, marquage CE | Mean Well GST25E05-P1J |
-| 1 | Embase jack pour circuit imprimé (J1) | 5,5 × 2,1 mm, **donnée pour 5 A** dans sa fiche technique (beaucoup d'embases sans marque sont limitées à 2 A) | Kycon KLDX-0202-A |
+| 1 | Bloc secteur | 5 V, 4 A ou plus, fiche jack 5,5 × 2,1 mm, marquage CE | Mean Well GST25E05-P1J (4 A, Gotronic réf. 14448) |
+| 1 | Embase jack pour circuit imprimé (J1) | 5,5 × 2,1 mm, **donnée pour 5 A** dans sa fiche technique (beaucoup d'embases sans marque sont limitées à 2 A) | Cliff DC-10A (Gotronic « SA21A », réf. 48138) |
 | 1 | Porte-fusible pour circuit imprimé (F1) | 5 × 20 mm, avec capot | Schurter OGN 0031.8201 et capot de la série |
 | 2 | Fusible | 5 × 20 mm, 5 A temporisé (T) ; un de rechange | |
 | 1 | Adaptateur de niveau (U1) | SN74AHCT125N, boîtier DIP-14 | Texas Instruments SN74AHCT125N |
 | 1 | Support de circuit intégré | DIP-14 | |
-| 1 | Régulateur 5 V abaisseur-élévateur (U2) | module à broches, entrée 2,8 à 22 V, sortie 5 V, 3 A, broche EN | Pololu S13V30F5 (ou S13V20F5, 2 A, moins cher) |
+| 1 | Régulateur 5 V abaisseur-élévateur (U2) | module à broches, entrée 2,8 à 22 V, sortie 5 V, broche EN ; 3 A (Pololu S13V30F5, non distribué en France, Botland en Pologne) ou 1,5 A (Pololu S13V15F5, chez Gotronic) avec le plafond piles ramené à 0,8 A | Pololu S13V30F5 ou S13V15F5 |
 | 1 | Diode Schottky (D1) | 3 A, traversante | 1N5822 |
-| 1 | Transistor MOSFET canal N (Q1) | petit signal, boîtier TO-92 | 2N7000 |
+| 1 | Transistor MOSFET canal N (Q1) | petit signal, boîtier TO-92 ; **brochage** : 2N7000 = S-G-D, BS170 = D-G-S (face plate vers soi), le schéma nomme les broches par fonction | 2N7000 ou BS170 |
 | 1 | Condensateur électrolytique (C2) | 1 000 µF, 10 V ou plus, radial | |
 | 3 | Condensateur céramique (C1, C3, C4) | 100 nF, 50 V, pas 2,54 ou 5,08 mm | |
 | 1 | Résistance (R1) | 470 Ω, 1/4 W | |
@@ -208,17 +208,17 @@ le régulateur est le poste le plus cher.
 | 2 | Résistance (R3, R7) | 10 kΩ, 1/4 W | |
 | 1 | Résistance (R4) | 15 kΩ, 1/4 W | |
 | 2 | Résistance (R5, R8) | 100 kΩ, 1/4 W | |
-| 1 | Résistance (R6) | 20 kΩ, 1/4 W | |
+| 1 | Résistance (R6) | 20 kΩ, 1/4 W (1/2 W accepté, même encombrement) | |
 | 2 | Barrette femelle sécable | 1 × 40 contacts, pas 2,54 mm, droite, hauteur standard 8,5 mm ; le réalisateur coupe une 1 × 16 et une 1 × 12 (§9) | |
 | 1 | Bornier débrochable 5,08 mm, 5 pôles, embase à souder (J2) | droite ou coudée, famille Phoenix MSTB 2,5 ou compatible | Phoenix MSTBA 2,5/5-G-5,08 ou KF2EDGV-5.08-5P |
 | 2 | Bornier débrochable 5,08 mm, 5 pôles, fiche à vis | une de rechange | Phoenix MSTB 2,5/5-ST-5,08 ou KF2EDGK-5.08-5P |
-| 1 | Bornier débrochable 3,81 mm, 2 pôles, embase à souder (J3) | pas **différent** de J2, volontairement (§8) | Phoenix MC 1,5/2-G-3,81 ou KF2EDGV-3.81-2P |
-| 1 | Bornier débrochable 3,81 mm, 2 pôles, fiche à vis | | Phoenix MC 1,5/2-ST-3,81 ou KF2EDGK-3.81-2P |
-| 1 | Connecteur piles côté carte (J4) | XT30 mâle pour circuit imprimé, coudé | Amass XT30PW-M |
+| 1 | Bornier débrochable 3,81 mm, 2 pôles, embase à souder (J3) | pas **différent** de J2, volontairement (§8) ; pas chez Gotronic, prendre chez Farnell | Phoenix MC 1,5/2-G-3,81 (Farnell 3704725) ou KF2EDGV-3.81-2P |
+| 1 | Bornier débrochable 3,81 mm, 2 pôles, fiche à vis | | Phoenix MC 1,5/2-ST-3,81 (Farnell 3704907) ou KF2EDGK-3.81-2P |
+| 1 | Connecteur piles côté carte (J4) | XT30 mâle pour circuit imprimé, coudé ; peu distribué en France (Amazon, TME) ; à défaut un XT30U-M soudé sur 10 cm de fil | Amass XT30PW-M |
 | 1 | Connecteur piles côté coupleur | XT30 femelle à souder sur les fils du coupleur | Amass XT30U-F |
 | 1 | Coupleur de piles | 4 × AA, à fils | |
 | 4 | Piles AA | NiMH 2 500 mAh et leur chargeur, ou alcalines | |
-| 1 | Interrupteur (S1), facultatif | 1 circuit, 2 positions, 3 A ou plus, à levier ou à glissière | |
+| 1 | Interrupteur (S1), facultatif | 1 circuit, 2 positions, 3 A ou plus ; inutile si le coupleur de piles en a un intégré (Gotronic BF4XAA, réf. 49173) | |
 | 1 | Poussoir | contact momentané, normalement ouvert, à monter sur panneau (12 à 16 mm) | |
 | 1 | Plaque à pastilles | époxy FR4, simple face, environ 80 × 100 mm ; inutile si le réalisateur fait un circuit imprimé | |
 | 4 | Entretoises et vis | M3, pour fixer la carte support | |
@@ -388,8 +388,8 @@ sur chaque grand côté) : même électronique, deux morceaux de ruban reliés p
 - Carte ESP32-C3-DevKit-RUST-1, brochage, schéma et fichiers KiCad :
   https://github.com/esp-rs/esp-rust-board
 - Fiche technique SN74AHCT125 : https://www.ti.com/lit/ds/symlink/sn74ahct125.pdf
-- Régulateur Pololu S13V30F5 (5 V, 3 A, abaisseur-élévateur, broche EN) : https://www.pololu.com/
-  (rechercher « S13V30F5 »)
+- Régulateurs Pololu S13V30F5 (5 V, 3 A) et S13V15F5 (5 V, 1,5 A), abaisseurs-élévateurs à
+  broche EN : https://www.pololu.com/ (rechercher la référence)
 - Borniers débrochables Phoenix Contact, séries MSTB 2,5 (5,08 mm) et MC 1,5 (3,81 mm) :
   https://www.phoenixcontact.com/
 - Connecteurs XT30 (Amass) : fiche technique disponible chez tout revendeur de modélisme.

@@ -9,6 +9,7 @@ Firmware en Rust (`std`, ESP-IDF v5.3.2).
 | `BACKLOG.md` | Préconisations et tâches : architecture, bugs, optimisations, déploiement |
 | `HARDWARE.md` | Référence interne du matériel : contraintes électriques, broches, sécurité |
 | `FABRICATION.md` | Dossier à remettre au réalisateur de l'électronique : paramètres, schéma, nomenclature, interface avec la carte, tests de réception |
+| `ACHATS.md` | Liste d'achats chiffrée (Gotronic, Farnell), quantités et prix relevés le 2026-10-09 |
 | `MANUEL.md` | Manuel utilisateur : mise en service, puis interface et dépannage |
 | `REFERENCES.md` | Liens utiles |
 

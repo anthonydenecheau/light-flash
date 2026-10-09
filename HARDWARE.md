@@ -58,7 +58,8 @@ sans masse commune le ruban reste muet ou affiche n'importe quoi.
 
 Décidé le 2026-10-09 : la lampe fonctionne aussi sur piles. L'entrée piles de la carte support
 (`FABRICATION.md` §4 et §5) accepte de 3 à 12 V (4 × AA alcalines ou NiMH, Li-ion 2S protégé,
-batterie USB) et passe par un régulateur abaisseur-élévateur 5 V (Pololu S13V30F5) puis une diode
+batterie USB) et passe par un régulateur abaisseur-élévateur 5 V (Pololu S13V30F5, ou S13V15F5
+vendu en France avec un plafond piles de 0,8 A) puis une diode
 Schottky : le secteur, branché en direct à 5 V, a automatiquement la priorité et un transistor
 coupe le régulateur dès que le secteur est présent. Le firmware lit la source sur GPIO5 et la
 tension des piles sur GPIO4, et plafonne à 1 A sur piles (4 × AA NiMH 2 500 mAh : ≈ 7 h en
