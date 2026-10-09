@@ -18,11 +18,27 @@ et ne contiennent **aucune mention de Claude** : pas de `Co-Authored-By`, pas de
 - Carte ESP32-C3-DevKit-RUST-1 : LED WS2812 embarquée sur GPIO2 (RMT canal 0, sert de voyant
   d'état), bouton BOOT sur GPIO9, capteurs I2C sur GPIO8/GPIO10, USB sur GPIO18/19.
 - Source lumineuse : ruban **WS2812B 5 V, 1 m, 144 LED, IP65**. Données sur **GPIO3** (RMT canal 1)
-  via un adaptateur de niveau 74AHCT125 et une résistance de 330 Ω. Alimentation 5 V externe de
-  8 à 10 A, masse commune avec la carte. Jusqu'à 8,6 A en blanc plein : le courant du ruban ne
-  passe jamais par la breadboard ni par la broche 5V de la carte quand l'USB est branché.
-- Aucun prototype construit au 2026-10-04. Guide de montage complet (contraintes, achats, câblage,
-  sécurité, mise en route) dans `HARDWARE.md` ; tâches correspondantes dans `BACKLOG.md` §6.
+  via un adaptateur de niveau 74AHCT125 et une résistance de 330 Ω. Alimentation secteur 5 V
+  5 A par jack (plafond logiciel 3 A) **et piles** (décidé le 2026-10-09) : entrée 3 à 12 V
+  régulée à 5 V sur la carte support (module Pololu S13V30F5), priorité automatique au secteur
+  (diode + coupure du régulateur), plafond logiciel 1 A sur piles ; source lue sur **GPIO5**
+  (secteur présent, numérique) et tension des piles sur **GPIO4** (ADC1 canal 4, diviseur
+  100 kΩ / 20 kΩ) ; GPIO0 et GPIO1 sont pris par le quartz 32 kHz de la carte. Masse commune.
+  Jusqu'à 8,6 A en blanc plein pour 144 LED : le courant du ruban ne passe jamais par la
+  breadboard ni par la carte. La broche 5V de la carte (nette VBUS) est protégée par une diode
+  Schottky série côté USB (vérifié sur le schéma KiCad le 2026-10-09) : alimentation externe
+  possible, USB branché ou non. Ruban livré entier ; forme de l'applique et longueur définitive
+  décidées après essais.
+- Aucun prototype construit au 2026-10-09. La réalisation de l'électronique est **confiée à un
+  tiers** (décision du 2026-10-09, le propriétaire n'est pas électronicien) : dossier autonome à
+  lui remettre dans `FABRICATION.md` (formule retenue : **carte support enfichable** sur deux
+  barrettes femelles 1 × 16 et 1 × 12, borniers débrochables 5,08 mm 5 pôles pour le ruban et
+  3,81 mm 2 pôles pour le bouton, XT30 pour les piles, ruban préparé par le réalisateur ;
+  paramètres à confirmer,
+  schéma, liste d'achats, interface avec la carte, tests de réception, livrables) ; `make dossier`
+  en produit le PDF à envoyer (`dist/FABRICATION.pdf`, feuille de style `assets/dossier.css`) ;
+  `HARDWARE.md` reste la référence interne ; tâches dans `BACKLOG.md` §6. Côté projet restent le
+  firmware, le firmware de réception à flasher sur la carte remise au réalisateur, et la réception.
 - `MANUEL.md` est le manuel **utilisateur** (pas développeur) : français, sans commande ni jargon,
   à tenir à jour quand un comportement visible change (couleurs de signalisation, boutons,
   adresses, procédure de configuration).
@@ -41,6 +57,7 @@ d'ESP-IDF, versions communes dans `[workspace.dependencies]`, `Cargo.lock` commi
 | `crates/rgb-led/` | lib | Driver WS2812 via RMT (API `rmt-legacy`), N pixels (`set_pixels`), impulsions précalculées. |
 | `crates/wifi/` | lib | Wi-Fi bloquant sur un driver réutilisable : `connect_sta` (15 s max) et `start_access_point`, plus le raccourci `wifi()` pour `hardware-check`. |
 | `crates/storage/` | lib | NVS (espace `light`) : identifiants Wi-Fi, dernier état de la lampe (`light_state`, 7 octets versionnés), nom de la lampe, serveur de mises à jour, documents JSON (`scenes`, `schedule`, `tz`, 3 900 octets max chacun via `json`/`set_json`) ; `factory_reset` ; `SharedStorage` + `storage::lock`. |
+| `hardware/carte-support/` | KiCad | Schéma de la carte support (`carte-support.kicad_sch`, format KiCad 8, schéma à labels, bibliothèque `carte_support.kicad_sym` + `sym-lib-table`, empreintes `Rust_Board.pretty` copiées d'esp-rust-board sous CERN-OHL-P avec `fp-lib-table`, `Rust_Board_Shield` pour les deux rangées) ; `make schema` = ERC (échec sur erreur) + PDF dans `dist/`. Vérifié le 2026-10-09 avec KiCad 9 : 0 erreur, 0 avertissement. Fait foi après édition dans KiCad, `FABRICATION.md` à tenir en cohérence. |
 | `crates/http-server/` | lib | `GET /` page de pilotage (HTML + CSS + JS vanilla en français, logo en data URI, **gzip préparé par `build.rs`**, ~17 Ko servis), `/icon-192.png`, `/manifest.json` (écran d'accueil), `GET /api/status` (`StatusView`), `GET /api/peers` (`PeerView`, mode groupe), `GET/POST /api/light` (`LightView` / `LightPatch`), `POST /connect`, `POST /api/name`, `POST /api/system/{restart,forget-wifi,ble}` (`SystemHooks`), `GET /api/update` + `POST /api/update/{check,install,url}` (`UpdateHooks`), `GET /api/automation` + `POST /api/scenes`, `/api/scenes/{apply,delete}`, `/api/schedule`, `/api/timer`, `/api/time` (trait `Automation`), et avec la feature `debug-hooks` du firmware `DebugHooks` (`/api/debug/wifi-disconnect`, `improv-authorize`, `ble-off`). Tout est passé via `HttpContext` ; CORS `*` sur les réponses JSON ; corps JSON limités à 1 Ko. |
 
 Fichiers racine : `Cargo.toml` (membres, versions, profils), `.cargo/config.toml` (cible, `ldproxy`,
@@ -115,6 +132,8 @@ make example CRATE=rgb-led EX=ws2812 SECS=40   # idem pour run / example
 make image   RELEASE=1                      # dist/light-flash-release.bin flashable seul (câble)
 make publish NOTES="..."                    # image release + manifest.json dans dist/update/ (OTA)
 make serve-update                           # sert dist/update/ sur le port 8000
+make dossier                                # dist/FABRICATION.pdf : dossier à remettre au réalisateur
+make schema                                 # ERC + PDF du schéma KiCad de la carte support (make setup-kicad avant)
 make clean
 ```
 

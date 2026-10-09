@@ -1,7 +1,12 @@
 # Matériel et prototype du ruban LED
 
-Dernière mise à jour : 2026-10-04. **Aucun prototype construit à ce jour.** Ce document sert de
-guide de montage ; la liste des tâches correspondante est dans `BACKLOG.md` §6.
+Dernière mise à jour : 2026-10-09. **Aucun prototype construit à ce jour.** La réalisation de
+l'électronique est **confiée à un tiers** (décision du 2026-10-09) : le dossier à lui remettre est
+`FABRICATION.md`, autonome. Ce document reste la référence interne (contraintes électriques,
+broches, pièges) ; il est dimensionné pour le cas le plus défavorable (le mètre entier, 144 LED,
+8,6 A), alors que les paramètres réellement retenus (nombre de LED, calibre de l'alimentation,
+plafond logiciel) se fixent dans `FABRICATION.md` §2. Les §5 et §8 décrivent un prototype sur
+plaque d'essai, utile seulement pour un montage maison. Tâches dans `BACKLOG.md` §6.
 
 ## 1. Inventaire
 
@@ -48,6 +53,17 @@ Le 3,3 V ne peut pas endommager le ruban : on peut tenter sans adaptateur, au pi
 
 GND de l'alimentation, du ruban et de la carte reliés ensemble. C'est l'oubli le plus fréquent ;
 sans masse commune le ruban reste muet ou affiche n'importe quoi.
+
+### 2.4 Alimentation par piles
+
+Décidé le 2026-10-09 : la lampe fonctionne aussi sur piles. L'entrée piles de la carte support
+(`FABRICATION.md` §4 et §5) accepte de 3 à 12 V (4 × AA alcalines ou NiMH, Li-ion 2S protégé,
+batterie USB) et passe par un régulateur abaisseur-élévateur 5 V (Pololu S13V30F5) puis une diode
+Schottky : le secteur, branché en direct à 5 V, a automatiquement la priorité et un transistor
+coupe le régulateur dès que le secteur est présent. Le firmware lit la source sur GPIO5 et la
+tension des piles sur GPIO4, et plafonne à 1 A sur piles (4 × AA NiMH 2 500 mAh : ≈ 7 h en
+veilleuse à 0,3 A, ≈ 2 h à 1 A). Éteinte mais sous tension, la lampe tire encore ≈ 0,3 A
+(carte et veille des 144 LED) : interrupteur ou fiche XT30 à débrancher.
 
 ## 3. Liste d'achats
 
@@ -100,9 +116,10 @@ premier scintillement ou LED fantôme, passer à l'adaptateur de niveau.
 ## 6. Règles de sécurité
 
 - Couper l'alimentation avant toute modification de câblage.
-- **Ne jamais alimenter la carte par sa broche 5V tant que l'USB est branché** : risque de renvoyer
-  du courant vers le PC. Au montage final, la carte sera alimentée par sa broche 5V depuis
-  l'alimentation du ruban, USB débranché.
+- La broche 5V de la carte (nette VBUS, rangée droite, 3e depuis le haut) est séparée du
+  connecteur USB par une diode Schottky série (D6, B5819W, schéma KiCad du dépôt esp-rust-board,
+  vérifié le 2026-10-09) : on peut l'alimenter en 5 V depuis l'alimentation du ruban sans rien
+  renvoyer vers le PC, USB branché ou non. Le courant du ruban, lui, ne passe jamais par la carte.
 - Respecter la polarité du condensateur électrolytique (la bande marquée est le −).
 - Ordre de branchement : GND, puis 5 V, puis données. Jamais de données sur un ruban non alimenté.
 - Fil de données court (< 30 cm) ; au-delà, le torsader avec un fil de masse.
@@ -116,9 +133,17 @@ premier scintillement ou LED fantôme, passer à l'adaptateur de niveau.
 | LED embarquée (voyant : provisioning, erreurs) | GPIO2 | RMT TX canal 0 |
 | Données ruban 144 LED | GPIO3 | RMT TX canal 1 |
 | Bouton BOOT (autorisation Improv, reset usine) et **bouton de l'applique** | GPIO9 | entrée, pull-up (résistance déjà sur la carte) |
+| Tension des piles (diviseur 100 kΩ / 20 kΩ, 12 V → 2 V) | GPIO4 | ADC1 canal 4 |
+| Secteur présent (diviseur 10 kΩ / 15 kΩ, 5 V → 3 V) | GPIO5 | entrée numérique |
+| Indisponibles : quartz 32 kHz de la carte (Y1) | GPIO0, GPIO1 | |
 | Réservés : I2C des capteurs embarqués (SHTC3, ICM-42670-P) | GPIO8 (SCL), GPIO10 (SDA) | |
 | Réservés : USB | GPIO18, GPIO19 | |
 | Réservés : UART0 | GPIO20 (RX), GPIO21 (TX) | |
+
+Brochage physique (fichiers KiCad d'esp-rust-board, relevé le 2026-10-09) : carte de
+63,5 × 22,86 mm, deux rangées au pas de 2,54 mm écartées de 20,32 mm, 16 broches à gauche
+(RST, 3V3, NC, GND, IO0 à IO8, IO21, IO20, IO9) et 12 à droite (BAT+, EN, 5V, 5 × NC, IO19, IO18,
+IO8, IO10), alignées côté USB-C ; GND en 4e position à gauche, GPIO3 en 8e, GPIO9 en 16e.
 
 L'ESP32-C3 dispose de deux canaux RMT en émission : un pour le voyant, un pour le ruban.
 Une trame de 144 LED dure ≈ 4,3 ms, ce qui laisse largement 60 images/s pour les effets.

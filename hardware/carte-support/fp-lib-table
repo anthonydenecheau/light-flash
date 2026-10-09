@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Rust_Board")(type "KiCad")(uri "${KIPRJMOD}/Rust_Board.pretty")(options "")(descr "Empreintes ESP32-C3-DevKit-RUST-1 (esp-rs/esp-rust-board, CERN-OHL-P)"))
+)
