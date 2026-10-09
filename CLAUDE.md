@@ -52,6 +52,7 @@ d'ESP-IDF, versions communes dans `[workspace.dependencies]`, `Cargo.lock` commi
 |---|---|---|
 | `firmware/light-flash/` | binaire | Firmware principal : tâche lumière (`light_task.rs`, 50 images/s, seule à parler au driver, rend les indications système si présentes), thread de persistance (`persistence.rs`, NVS après 2 s de calme), thread réseau (`network.rs` : possède le driver Wi-Fi, reconnexion avec backoff, repli point d'accès `light-flash` après 90 s, nouvel essai station toutes les 2 min, commandes `Connect` du provisioning), thread de provisioning (`provisioning.rs` : possède NimBLE, service Improv, bouton BOOT, reset usine), mDNS, serveur HTTP démarré avant le réseau, mise à jour OTA (`update.rs`), scènes et programmation (`automation.rs` : SNTP, fuseau POSIX, minuterie, horaires ; `tick` appelé chaque seconde par la boucle principale, pas de thread). Démarre dans le dernier état enregistré, sinon allumée en blanc chaud. |
 | `firmware/hardware-check/` | binaire | Test de la carte : Wi-Fi STA + clignotement LED bleu/vert (rouge si échec Wi-Fi). |
+| `firmware/strip-test/` | binaire | **Firmware de réception** de la carte support (`FABRICATION.md` §11), sans Wi-Fi ni BLE : voyant GPIO2 vert (secteur, GPIO5 haut) / orange (piles) / bleu (bouton GPIO9 enfoncé) ; ruban GPIO3 (144 LED) en boucle : éteint, 8 LED rouges, chenillard, arc-en-ciel 25 %, rampe de blanc par paliers de 10 %, plafonnée par `power::limit` à 3 A (secteur) ou 1 A (piles). À flasher sur la carte remise au réalisateur (`make run CRATE=strip-test`). |
 | `crates/light-core/` | lib | Domaine **sans dépendance ESP** : `LightState` (+ `to_bytes`/`from_bytes` versionnés, `Display`), `LightCommand`, `Effect`, `Renderer`, `Gamma`, `power::limit` (plafond de courant), `api::{LightView, LightPatch}` (JSON), `persist::SaveScheduler` (écriture différée), `reconnect::Policy` (reconnexion Wi-Fi), `status::Indication` (signalisation lumineuse), `button::ButtonTracker` (appui court/long), `scenes::{Scene, SceneList}` (8 scènes, JSON), `schedule::{Schedule, Entry, Runner, SleepTimer}` (horaires hebdomadaires évalués sur une `LocalTime` injectée, minuterie), `SharedState`, `SharedIndication`. Testé sur l'hôte. |
 | `crates/improv/` | lib | Protocole Improv Wi-Fi BLE **sans dépendance ESP** : UUID, paquets RPC (checksum), `Machine` (autorisation, provisioning, résultat). Testé sur l'hôte. |
 | `crates/rgb-led/` | lib | Driver WS2812 via RMT (API `rmt-legacy`), N pixels (`set_pixels`), impulsions précalculées. |
@@ -108,6 +109,12 @@ Branche distante `origin/feature/connect2Wifi` : intégrée et obsolète, peut �
   exemple garde un `build.rs` appelant `embuild::espidf::sysenv::output()`.
 - Outils installés par `make setup` ; `make doctor` vérifie l'installation et détecte la carte.
   La première compilation télécharge et compile ESP-IDF (plusieurs minutes, ~2 Go).
+- **Piège Ubuntu récent (constaté le 2026-10-09)** : libxml2 2.14+ ne fournit plus `libxml2.so.2`,
+  qu'exige l'`esp-clang` 16 installé par esp-idf-sys pour bindgen. Symptôme : « tool esp-clang …
+  cannot be run … libxml2.so.2 », puis esp-idf-sys **supprime** l'outil et le retélécharge à chaque
+  build. Remède sans sudo : `make setup-compat` crée `~/.local/lib/libxml2-compat/libxml2.so.2`
+  (lien vers `libxml2.so.16`, symboles non versionnés) et le Makefile exporte `LD_LIBRARY_PATH`
+  dessus ; `make doctor` le vérifie. Intégré à `make setup`.
 
 ## Commandes : tout passe par le Makefile
 
@@ -123,6 +130,7 @@ make build-all                              # tout le workspace, exemples compri
 make check / make clippy / make fmt / make lint
 make test                                   # tests hôte des crates sans dépendance ESP (light-core)
 make run     [CRATE=...] [RELEASE=1] [PORT=/dev/ttyACM0]   # flash + moniteur (cargo run)
+make run CRATE=strip-test SECS=30           # firmware de réception (carte support, ruban, piles)
 make flash / make monitor / make erase
 make example CRATE=rgb-led EX=ws2812        # exemple d'une lib (EX=wifi nécessite cfg.toml)
 make example CRATE=rgb-led EX=led_probe     # diagnostic LED : GPIO2 et GPIO8 en couleurs pleines
@@ -138,7 +146,7 @@ make clean
 ```
 
 `CRATE` vaut `light-flash` par défaut ; valeurs possibles : `light-flash`, `hardware-check`,
-`light-core`, `rgb-led`, `wifi`. Profils : debug `opt-level = "z"`, release `opt-level = "s"`.
+`strip-test`, `light-core`, `rgb-led`, `wifi`. Profils : debug `opt-level = "z"`, release `opt-level = "s"`.
 `clippy` et `check` nécessitent qu'ESP-IDF ait déjà été construit une fois. Sans `cfg.toml` à la
 racine, `build-all`, `check` et `clippy` excluent `hardware-check`.
 

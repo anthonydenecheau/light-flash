@@ -257,18 +257,18 @@ l'applique et longueur définitive du ruban décidées après essais. Aucun prot
   porte-fusible et fusibles, SN74AHCT125N et support, régulateur Pololu S13V30F5, 1N5822,
   2N7000, passifs, barrettes femelles 1 × 40, borniers débrochables 5,08 mm 5 pôles et 3,81 mm
   2 pôles, XT30, coupleur 4 × AA et piles, poussoir, plaque à pastilles).
-- [ ] **P0 — Firmware de réception `strip_test`** (exemple de `rgb-led`, ou binaire dédié) :
-  séquence de `FABRICATION.md` §11 (voyant vert sur secteur ou orange sur piles, 8 LED rouges,
-  chenillard, arc-en-ciel 25 %, rampe de blanc plafonnée par `power::limit` à 3 A ou 1 A selon
-  GPIO5, voyant bleu tant que GPIO9 est à la masse), 144 LED sur GPIO3, sans Wi-Fi ni BLE ;
-  validé sur le voyant embarqué (BOOT = GPIO9, GPIO5 en l'air = piles) avant de remettre la carte.
+- [ ] **P0 — Valider sur carte le firmware de réception `strip-test`** (`firmware/strip-test`,
+  écrit le 2026-10-09, compilé, pas encore flashé : carte absente) : `make run CRATE=strip-test
+  SECS=40` ; attendu sur la carte seule : voyant orange (GPIO5 en l'air = piles), bleu pendant
+  un appui sur BOOT, journal des étapes et des plafonds ; puis `make image CRATE=strip-test
+  RELEASE=1` pour l'image à flasher avant de remettre la carte.
 - [ ] **P1 — Relire le schéma KiCad** `hardware/carte-support/` (généré le 2026-10-09, ERC
   0 erreur 0 avertissement, `make schema`) : à faire relire par le réalisateur, qui peut le
   réorganiser ; joindre `dist/carte-support.pdf` au dossier ; attribuer l'empreinte du module
   Pololu une fois le module en main.
 - [ ] **P0 — Trouver le réalisateur** : fablab ou makerspace proche (membres pratiquant
   Arduino/NeoPixel), club de radioamateurs ou d'électronique, électronicien indépendant ; lui
-  remettre le PDF (`make dossier`), le schéma KiCad, la carte flashée avec `strip_test`, le
+  remettre le PDF (`make dossier`), le schéma KiCad, la carte flashée avec `strip-test`, le
   ruban et les composants.
 - [ ] **P1 — Réception** : dérouler `FABRICATION.md` §11 avec le réalisateur (secteur, piles,
   les deux) ; récupérer le schéma tel que réalisé et les mesures ; puis passer `LED_COUNT` à 144

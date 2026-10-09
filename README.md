@@ -23,6 +23,7 @@ cfg.toml.example          modèle d'identifiants Wi-Fi, à copier en cfg.toml (i
 Makefile                  point d'entrée unique de toutes les commandes
 firmware/light-flash      firmware principal
 firmware/hardware-check   test de la carte : Wi-Fi + LED embarquée
+firmware/strip-test       firmware de réception de la carte support (ruban, bouton, secteur ou piles)
 crates/light-core         domaine (état, commandes, rendu, puissance, API JSON, scènes, horaires), sans dépendance ESP
 crates/rgb-led            driver WS2812 via RMT (N pixels)
 crates/wifi               Wi-Fi station ou point d'accès

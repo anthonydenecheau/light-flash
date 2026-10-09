@@ -14,6 +14,11 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 # rustup/cargo ne sont pas forcément dans le PATH d'un shell non interactif (CI, cron, agents).
 export PATH := $(HOME)/.cargo/bin:$(PATH)
+# Ubuntu récent (libxml2 2.14+) ne fournit plus libxml2.so.2, qu'exige l'esp-clang 16 installé par
+# esp-idf-sys pour bindgen ; sans elle l'outil est déclaré cassé et supprimé à chaque build. Un lien
+# vers libxml2.so.16 (symboles non versionnés, usage marginal par clang) suffit : make setup-compat.
+XML2_COMPAT := $(HOME)/.local/lib/libxml2-compat
+export LD_LIBRARY_PATH := $(XML2_COMPAT)$(if $(LD_LIBRARY_PATH),:$(LD_LIBRARY_PATH))
 
 # ---- Paramètres ------------------------------------------------------------
 CRATE   ?= light-flash
@@ -32,7 +37,7 @@ UPDATE_URL ?= http://$(shell hostname -I 2>/dev/null | awk '{print $$1}'):8000
 NOTES ?=
 
 # Crates du workspace, et sous-ensemble testable sur l'hôte (sans dépendance ESP).
-BINS        := light-flash hardware-check
+BINS        := light-flash hardware-check strip-test
 LIBS        := light-core rgb-led wifi storage http-server improv
 HOST_CRATES := light-core improv
 CRATES      := $(BINS) $(LIBS)
@@ -81,7 +86,7 @@ NONINT     := $(if $(SECS),--non-interactive,)
 # fait échouer tout le workspace, on l'exclut donc des cibles globales.
 WS_EXCLUDE := $(if $(wildcard cfg.toml),,--exclude hardware-check)
 
-.PHONY: help setup setup-system setup-rust setup-serial doctor \
+.PHONY: help setup setup-system setup-rust setup-serial setup-compat doctor \
         build build-all release check clippy fmt fmt-check lint test clean \
         run flash monitor erase example image size publish serve-update dossier schema setup-kicad
 
@@ -92,7 +97,7 @@ help: ## Affiche cette aide
 	@echo "Variables : CRATE=$(CRATE) ($(CRATES))  RELEASE=$(RELEASE)  FEATURES=$(FEATURES)  PORT=$(PORT)  EX=$(EX)  SECS=$(SECS)  VERSION=$(VERSION)  UPDATE_URL=$(UPDATE_URL)"
 
 # ---- Installation (Ubuntu) -------------------------------------------------
-setup: setup-system setup-rust setup-serial doctor ## Installe tout : paquets, toolchain Rust, outils ESP, accès série
+setup: setup-system setup-rust setup-compat setup-serial doctor ## Installe tout : paquets, toolchain Rust, outils ESP, accès série
 
 setup-system: ## Paquets Ubuntu requis par esp-idf-sys, bindgen et espflash (sudo)
 	sudo apt-get update
@@ -112,6 +117,11 @@ setup-serial: ## Accès à /dev/ttyACM0 : groupe dialout + règle udev (sudo, se
 	sudo udevadm control --reload-rules && sudo udevadm trigger
 	@echo ">> Se déconnecter puis se reconnecter pour que le groupe dialout soit pris en compte."
 
+setup-compat: ## Lien libxml2.so.2 -> libxml2.so.16 pour esp-clang sur Ubuntu récent (sans sudo)
+	@if ldconfig -p | grep -q 'libxml2.so.2 '; then echo ">> libxml2.so.2 fournie par le système, rien à faire"; \
+	else SO16=$$(ldconfig -p | awk '/libxml2.so.16 /{print $$NF; exit}'); test -n "$$SO16" || { echo "libxml2.so.16 introuvable : sudo apt-get install libxml2"; exit 1; }; \
+	  mkdir -p $(XML2_COMPAT) && ln -sf "$$SO16" $(XML2_COMPAT)/libxml2.so.2 && echo ">> $(XML2_COMPAT)/libxml2.so.2 -> $$SO16"; fi
+
 setup-kicad: ## KiCad et ses bibliothèques (sudo), pour make schema
 	sudo apt-get update
 	sudo apt-get install -y kicad kicad-symbols kicad-footprints
@@ -122,6 +132,7 @@ doctor: ## Vérifie la présence des outils et de la carte
 	@rustup toolchain list 2>/dev/null | grep -q "^stable" && echo "  [ok] toolchain stable (tests hôte)" || echo "  [!!] toolchain stable absente : make setup-rust"
 	@for t in ldproxy espflash cargo-espflash; do command -v $$t >/dev/null && echo "  [ok] $$t" || echo "  [!!] $$t absent : make setup-rust"; done
 	@for p in cmake ninja clang python3 pkg-config; do command -v $$p >/dev/null && echo "  [ok] $$p" || echo "  [!!] $$p absent : make setup-system"; done
+	@if ldconfig -p | grep -q 'libxml2.so.2 ' || test -e $(XML2_COMPAT)/libxml2.so.2; then echo "  [ok] libxml2.so.2 (esp-clang)"; else echo "  [!!] libxml2.so.2 absente : make setup-compat (sinon esp-clang est supprimé à chaque build)"; fi
 	@id -nG | grep -qw dialout && echo "  [ok] groupe dialout" || echo "  [!!] pas dans le groupe dialout : make setup-serial"
 	@python3 -c 'import markdown' 2>/dev/null && echo "  [ok] module Python markdown (make dossier)" || echo "  [--] module Python markdown absent : make setup-system (requis par make dossier)"
 	@command -v kicad-cli >/dev/null && echo "  [ok] kicad-cli (make schema)" || echo "  [--] kicad-cli absent : make setup-kicad (requis par make schema)"
