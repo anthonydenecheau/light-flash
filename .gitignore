@@ -1,6 +1,7 @@
 .vscode
 .claude/settings.local.json*
 .cfg.toml
+note.md
 **/target
 cfg.toml
 __pycache__
