@@ -135,7 +135,7 @@ premier scintillement ou LED fantôme, passer à l'adaptateur de niveau.
 | Données ruban 144 LED | GPIO3 | RMT TX canal 1 |
 | Bouton BOOT (autorisation Improv, reset usine) et **bouton de l'applique** | GPIO9 | entrée, pull-up (résistance déjà sur la carte) |
 | Tension des piles (diviseur 100 kΩ / 20 kΩ, 12 V → 2 V) | GPIO4 | ADC1 canal 4 |
-| Secteur présent (diviseur 10 kΩ / 15 kΩ, 5 V → 3 V) | GPIO5 | entrée numérique |
+| Secteur présent (diviseur 10 kΩ / 18 kΩ, 5 V → 3,2 V) | GPIO5 | entrée numérique, rappel interne vers le bas |
 | Indisponibles : quartz 32 kHz de la carte (Y1) | GPIO0, GPIO1 | |
 | Réservés : I2C des capteurs embarqués (SHTC3, ICM-42670-P) | GPIO8 (SCL), GPIO10 (SDA) | |
 | Réservés : USB | GPIO18, GPIO19 | |

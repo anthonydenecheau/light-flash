@@ -373,7 +373,7 @@
   (label "SECTEUR_DET" (at 180.34 54.61 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "220cdf75-282f-58a5-a7ff-75a33771f3d5"))
   (symbol (lib_id "carte_support:R") (at 180.34 71.12 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "2150cc95-2e90-576d-b950-e1d020f87eb5")
     (property "Reference" "R4" (at 180.34 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))
-    (property "Value" "15 k" (at 180.34 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Value" "18 k" (at 180.34 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))
     (property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal" (at 180.34 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Datasheet" "~" (at 180.34 71.12 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (pin "1" (uuid "18ca10f7-323a-57ca-b6d0-7ba38491505f"))

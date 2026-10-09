@@ -101,8 +101,10 @@ bouton  : GPIO9 ◄── J3 ── poussoir ──► GND
 - **Coupure du régulateur (Q1).** Sans lui, U2 resterait actif pendant que le secteur alimente et
   viderait lentement les piles. Q1 met la broche EN de U2 à la masse dès que le jack est alimenté.
 - **Mesures.** Le logiciel doit savoir sur quelle source il est pour plafonner à 1 A et afficher
-  la tension des piles. GPIO5 lit « secteur présent » en tout-ou-rien, GPIO4 lit la tension des
-  piles en analogique (2,5 V au maximum sur cette entrée, d'où 100 kΩ / 20 kΩ : 12 V donnent 2 V).
+  la tension des piles. GPIO5 lit « secteur présent » en tout-ou-rien (10 kΩ / 18 kΩ : 5 V
+  donnent 3,2 V, et encore 2,8 V quand le logiciel active le rappel interne vers la masse de la
+  broche) ; GPIO4 lit la tension des piles en analogique (2,5 V au maximum sur cette entrée,
+  d'où 100 kΩ / 20 kΩ : 12 V donnent 2 V).
 - **Alimentation de la carte.** La carte possède déjà une diode Schottky en série entre son
   connecteur USB et sa broche 5V (D6, B5819W, schéma KiCad du dépôt esp-rust-board, vérifié le
   2026-10-09) : alimenter cette broche depuis le rail ne renvoie rien vers l'ordinateur, USB
@@ -119,7 +121,7 @@ J4 XT30 (−) ── U2 GND ── rail GND
 U2 EN ── Q1 drain ; Q1 source ── GND ; Q1 grille ── R7 10 kΩ ── J1 jack (+) ; R8 100 kΩ grille-GND
 
 J1 jack (+) ── R3 10 kΩ ──┬── GPIO5 (rangée gauche, 10e)     secteur présent
-                          └── R4 15 kΩ ── GND, C3 100 nF en parallèle sur R4
+                          └── R4 18 kΩ ── GND, C3 100 nF en parallèle sur R4
 J4 XT30 (+) ── R5 100 kΩ ─┬── GPIO4 (rangée gauche, 9e)      tension des piles
                           └── R6 20 kΩ ── GND, C4 100 nF en parallèle sur R6
 
@@ -193,7 +195,7 @@ n'importe quelle marque convient. Liste chiffrée, références Gotronic et Farn
 | Qté | Composant | Caractéristiques | Exemple de référence |
 |---|---|---|---|
 | 1 | Bloc secteur | 5 V, 4 A ou plus, fiche jack 5,5 × 2,1 mm, marquage CE | Mean Well GST25E05-P1J (4 A, Gotronic réf. 14448) |
-| 1 | Embase jack pour circuit imprimé (J1) | 5,5 × 2,1 mm, **donnée pour 5 A** dans sa fiche technique (beaucoup d'embases sans marque sont limitées à 2 A) | Cliff DC-10A (Gotronic « SA21A », réf. 48138) |
+| 1 | Embase jack pour circuit imprimé (J1) | 5,5 × 2,1 mm, **donnée pour 4 A au moins** dans sa fiche technique (beaucoup d'embases sans marque sont limitées à 2 A). Sur circuit imprimé : Cliff DC-10A, 5 A, pattes plates à fentes. Sur plaque à pastilles : modèle à picots ronds | Cliff DC-10A (Gotronic « SA21A », réf. 48138) ou CI415 à picots, 4 A (Gotronic réf. 48159) |
 | 1 | Porte-fusible pour circuit imprimé (F1) | 5 × 20 mm, avec capot | Schurter OGN 0031.8201 et capot de la série |
 | 2 | Fusible | 5 × 20 mm, 5 A temporisé (T) ; un de rechange | |
 | 1 | Adaptateur de niveau (U1) | SN74AHCT125N, boîtier DIP-14 | Texas Instruments SN74AHCT125N |
@@ -206,7 +208,7 @@ n'importe quelle marque convient. Liste chiffrée, références Gotronic et Farn
 | 1 | Résistance (R1) | 470 Ω, 1/4 W | |
 | 1 | Résistance (R2) | 330 Ω, 1/4 W | |
 | 2 | Résistance (R3, R7) | 10 kΩ, 1/4 W | |
-| 1 | Résistance (R4) | 15 kΩ, 1/4 W | |
+| 1 | Résistance (R4) | 18 kΩ, 1/4 W | |
 | 2 | Résistance (R5, R8) | 100 kΩ, 1/4 W | |
 | 1 | Résistance (R6) | 20 kΩ, 1/4 W (1/2 W accepté, même encombrement) | |
 | 2 | Barrette femelle sécable | 1 × 40 contacts, pas 2,54 mm, droite, hauteur standard 8,5 mm ; le réalisateur coupe une 1 × 16 et une 1 × 12 (§9) | |
@@ -214,13 +216,13 @@ n'importe quelle marque convient. Liste chiffrée, références Gotronic et Farn
 | 2 | Bornier débrochable 5,08 mm, 5 pôles, fiche à vis | une de rechange | Phoenix MSTB 2,5/5-ST-5,08 ou KF2EDGK-5.08-5P |
 | 1 | Bornier débrochable 3,81 mm, 2 pôles, embase à souder (J3) | pas **différent** de J2, volontairement (§8) ; pas chez Gotronic, prendre chez Farnell | Phoenix MC 1,5/2-G-3,81 (Farnell 3704725) ou KF2EDGV-3.81-2P |
 | 1 | Bornier débrochable 3,81 mm, 2 pôles, fiche à vis | | Phoenix MC 1,5/2-ST-3,81 (Farnell 3704907) ou KF2EDGK-3.81-2P |
-| 1 | Connecteur piles côté carte (J4) | XT30 mâle pour circuit imprimé, coudé ; peu distribué en France (Amazon, TME) ; à défaut un XT30U-M soudé sur 10 cm de fil | Amass XT30PW-M |
+| 1 | Connecteur piles côté carte (J4) | XT30 mâle pour circuit imprimé, coudé (broches plates au pas de 2,5 mm : sur plaque à pastilles, percer à 1,5 mm) ; peu distribué en France (Amazon, TME) ; à défaut un XT30U-M soudé sur 10 cm de fil | Amass XT30PW-M |
 | 1 | Connecteur piles côté coupleur | XT30 femelle à souder sur les fils du coupleur | Amass XT30U-F |
 | 1 | Coupleur de piles | 4 × AA, à fils | |
 | 4 | Piles AA | NiMH 2 500 mAh et leur chargeur, ou alcalines | |
-| 1 | Interrupteur (S1), facultatif | 1 circuit, 2 positions, 3 A ou plus ; inutile si le coupleur de piles en a un intégré (Gotronic BF4XAA, réf. 49173) | |
+| 1 | Interrupteur (S1), facultatif | 1 circuit, 2 positions, 3 A ou plus. Le coupleur Gotronic BF4XAA (réf. 49173) en intègre un, de calibre non documenté : accepté pour 1 A au plus ; s'il chauffe à l'usage, coupleur sans interrupteur et inter séparé (Gotronic R1933A, réf. 07050, 3 A) | |
 | 1 | Poussoir | contact momentané, normalement ouvert, à monter sur panneau (12 à 16 mm) | |
-| 1 | Plaque à pastilles | époxy FR4, simple face, environ 80 × 100 mm ; inutile si le réalisateur fait un circuit imprimé | |
+| 1 | Plaque à pastilles | époxy FR4, simple face, 100 × 160 mm (80 × 100 possible mais serré) ; inutile si le réalisateur fait un circuit imprimé | Velleman ECS1 (Gotronic réf. 12046) |
 | 4 | Entretoises et vis | M3, pour fixer la carte support | |
 
 ## 8. Connecteurs débrochables
