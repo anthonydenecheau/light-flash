@@ -1,0 +1,20 @@
+[package]
+name = "strip-test"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "strip-test"
+harness = false # pas de harness libtest en cross-compilation
+
+[dependencies]
+anyhow.workspace = true
+log.workspace = true
+esp-idf-svc.workspace = true
+light-core.workspace = true
+rgb-led.workspace = true
+
+[build-dependencies]
+embuild.workspace = true

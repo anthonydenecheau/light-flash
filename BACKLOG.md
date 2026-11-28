@@ -9,10 +9,11 @@ conservée (renvois depuis `CLAUDE.md` et `HARDWARE.md`).
 **État au 2026-10-04.** Fonctionnel et vérifié sur carte, LED embarquée seule : pilotage par
 page et API, persistance, reconnexion Wi-Fi avec repli, mDNS et nom DHCP, Improv sur BLE, nom
 par lampe, mode groupe, mise à jour par HTTP local, scènes, minuterie et horaires, manuel
-(chapitres 1 et 2). **Prochaines priorités, dans l'ordre :** (1) matériel du ruban (§6),
+(chapitres 1 et 2). **Prochaines priorités, dans l'ordre :** (1) réalisation de l'électronique
+confiée à un tiers (§6),
 (2) mémoire avec BLE actif (§4.3), (3) authentification de la page (§3), (4) mise à jour des
-versions (§2.3), (5) CI (§5.6), (6) devcontainer (§5.5). Une question en attente du
-propriétaire : batterie ou non (§1). Licence choisie le 2026-10-04 : MIT OR Apache-2.0.
+versions (§2.3), (5) CI (§5.6), (6) devcontainer (§5.5). Alimentation secteur **et piles**
+décidée le 2026-10-09 (§2.2, §6). Licence choisie le 2026-10-04 : MIT OR Apache-2.0.
 
 **Décisions prises** (pour mémoire, détail dans `CLAUDE.md`) :
 
@@ -29,6 +30,10 @@ propriétaire : batterie ou non (§1). Licence choisie le 2026-10-04 : MIT OR Ap
   mbedTLS, ≈ 300 Ko) ; SHA-256 obligatoire, signature plus tard (§5.3).
 - **Bouton poussoir sur l'applique** (GPIO9) pour les gestes BOOT ; RESET inutile, débrancher suffit.
 - **Mise à jour des versions** dans un commit dédié, jamais mêlée à une fonctionnalité.
+- **Alimentation secteur et piles** (2026-10-09) : entrée piles 3 à 12 V régulée à 5 V par un
+  module abaisseur-élévateur sur la carte support, priorité automatique au secteur (diode et
+  coupure du régulateur), source lue sur GPIO5 et tension des piles sur GPIO4, plafond 1 A sur
+  piles ; pas de jauge I2C. Ruban livré entier, forme et longueur décidées après essais.
 
 ---
 
@@ -37,15 +42,10 @@ propriétaire : batterie ou non (§1). Licence choisie le 2026-10-04 : MIT OR Ap
 - [ ] **P1 — Finir la spécification fonctionnelle.** Fixé : ruban WS2812B 144 LED, marche/arrêt,
   couleur, luminosité, trois effets, scènes et horaires, page et API HTTP, Improv, dernier état
   restauré au démarrage. Reste à fixer : luminosité maximale et budget de courant avec le ruban
-  (§6.1), effets supplémentaires souhaités (§2.5), pilotage BLE direct ou non (§2.2).
-- [ ] **P1 — Alimentation sur batterie ?** Le montage de `HARDWARE.md` est sur secteur et la
-  carte n'a ni connecteur batterie ni jauge : un indicateur de charge exige d'abord un choix
-  matériel. Si batterie : préciser type et capacité (144 LED à 30 % ≈ 2,6 A sous 5 V, 13 W), puis
-  mesure par diviseur de tension sur ADC (GPIO0 ou GPIO1, ±10 %) ou, recommandé, jauge I2C
-  MAX17048 sur le bus existant (GPIO8/GPIO10, adresse 0x36, ±2 %, vitesse de décharge donc temps
-  restant). Logiciel : `GET /api/power` (`source`, `percent`, `voltage`, `current_ma`,
-  `remaining_min`), jauge dans la page, masquée sans batterie. Sans batterie : afficher la
-  consommation estimée du ruban (`power::estimate_ma`, déjà calculée à chaque trame).
+  (§6), effets supplémentaires souhaités (§2.5), pilotage BLE direct ou non (§2.2).
+- [ ] **P1 — Type de piles** : 4 × AA NiMH recommandé (2 500 mAh, ≈ 7 h en veilleuse, ≈ 2 h à
+  1 A) ; alcalines possibles ; Li-ion 2S protégé possible plus tard, même entrée. À confirmer
+  avant l'achat du coupleur (`FABRICATION.md` §2).
 
 ---
 
@@ -58,8 +58,16 @@ Fait. Notes de mise en œuvre (profils, `Cargo.lock` et nightly, `cfg.toml`, `bu
 
 ### 2.2 Domaine et périphériques
 
+- [ ] **P1 — Source d'alimentation (secteur ou piles)** : GPIO5 en entrée numérique (secteur
+  présent), GPIO4 en ADC1 (tension des piles, diviseur 100 kΩ / 20 kΩ, 12 V → 2 V, atténuation
+  11 dB), lecture chaque seconde depuis la boucle principale ; plafond de courant par source
+  (3 000 mA secteur, 1 000 mA piles, constantes à côté de `MAX_MILLIAMPS`, appliquées par la
+  tâche lumière) ; `power` dans `GET /api/status` (`source`, `battery_volts`, `estimate_ma`) ;
+  indication dans la page et dans le manuel ; sur piles, réduire la veille (BLE déjà coupé après
+  5 min, envisager le modem sleep). Câblage dans `FABRICATION.md` §4 et §5.
 - [ ] **P2 — `LED_COUNT` et `MAX_MILLIAMPS`** (1 LED, 500 mA dans `light_task.rs`) à passer à
-  144 et au budget de l'alimentation quand le ruban sera câblé (§6).
+  144 (ruban livré entier) et aux plafonds confirmés de `FABRICATION.md` §2 après la réception
+  (§6) ; revoir `LED_COUNT` si le ruban est raccourci après essais.
 - [ ] **P2 — Pilotage BLE direct** : service GATT « light » (UUID 128 bits) : `power`, `color`
   (3 octets), `brightness`, `effect` (R/W/N), `status` (N), sur le même serveur NimBLE
   qu'Improv. Utile seulement pour piloter sans Wi-Fi ; à décider avec la spécification (§1).
@@ -229,35 +237,49 @@ Fait. L'intégration Home Assistant est une idée (§7).
 
 ---
 
-## 6. Matériel : prototype du ruban LED
+## 6. Matériel : réalisation de l'électronique
 
-Guide de montage complet dans **`HARDWARE.md`** (contraintes électriques, achats, repérage du
-ruban, câblage, sécurité, broches, mise en route). Disponible : ruban WS2812B 5 V, 1 m, 144 LED,
-IP65 ; carte ESP32-C3-DevKit-RUST-1 ; breadboard et fils Dupont. Aucun prototype construit.
-Broches : voyant GPIO2 (RMT canal 0), ruban GPIO3 (RMT canal 1), bouton GPIO9. Le driver est déjà
-N pixels et le plafond de courant (`power::limit`) est en place.
+Décision du 2026-10-09 : la réalisation de l'électronique est **confiée à un tiers** (le
+propriétaire n'est pas électronicien), sous la forme d'une **carte support enfichable** : la carte
+ESP32-C3 s'y enfiche sur deux barrettes femelles ; le ruban (préparé entier par le réalisateur),
+le bouton et le coupleur de piles se branchent sur des connecteurs débrochables, le bloc secteur
+sur une embase jack ; l'entrée piles est régulée à 5 V avec priorité automatique au secteur.
+Dossier à remettre : **`FABRICATION.md`**, autonome ; `make dossier` en produit le PDF
+(`dist/FABRICATION.pdf`). `HARDWARE.md` reste la référence interne. Disponible : ruban WS2812B
+5 V, 1 m, 144 LED, IP65 ; carte ESP32-C3-DevKit-RUST-1. Broches : voyant GPIO2 (RMT canal 0),
+ruban GPIO3 (RMT canal 1), tension des piles GPIO4 (ADC1), secteur présent GPIO5, bouton GPIO9.
+Le driver est déjà N pixels et le plafond de courant (`power::limit`) est en place. Forme de
+l'applique et longueur définitive du ruban décidées après essais. Aucun prototype construit.
 
-- [ ] **P0 — Achats** : alimentation 5 V 8 à 10 A avec jack, adaptateur jack vers bornier,
-  74AHCT125N, résistance 330 Ω, condensateur 1000 µF, fil 18 AWG, multimètre
-  (`HARDWARE.md` §3).
-- [ ] **P1 — Bouton poussoir de l'applique** entre GPIO9 et GND (`HARDWARE.md` §7.1) : reprend
-  les gestes BOOT (appui bref : Bluetooth et autorisation ; appui long : réinitialisation).
-
-### 6.1 Plan de mise en route
-
-- [ ] **P0 — Étape 1, câblage hors tension** selon `HARDWARE.md` §5 ; au multimètre, pas de
-  court-circuit 5 V/GND, continuité des masses ; sous tension sans la carte, 5 V aux bornes du
-  ruban.
-- [ ] **P0 — Étape 2, premier allumage** : écrire l'exemple `strip_test` dans `rgb-led` (tout
-  éteint, puis les 8 premières LED en rouge faible). Si elles s'allument, la chaîne de données
-  est bonne.
-- [ ] **P0 — Étape 3, 144 LED** : chenillard d'une LED sur toute la longueur (les 144 répondent,
-  sens), puis arc-en-ciel à 25 % ; passer `LED_COUNT` à 144 dans le firmware (§2.2).
-- [ ] **P1 — Étape 4, puissance** : rampe de blanc par paliers de 10 % en touchant régulièrement
-  le ruban et l'alimentation ; noter le palier au-delà duquel le bout du ruban jaunit et décider
-  de l'injection en bout ; fixer `MAX_MILLIAMPS`.
-- [ ] **P2 — Montage final** : perfboard ou petite PCB avec borniers, fusible 10 A, profilé
-  aluminium, boîtier pour l'alimentation ; carte alimentée par sa broche 5V, USB débranché.
+- [ ] **P0 — Confirmer les paramètres** de `FABRICATION.md` §2 : bloc secteur 5 V 5 A, type de
+  piles (§1), plafonds 3 A secteur / 1 A piles.
+- [ ] **P0 — Acheter les composants** de `FABRICATION.md` §7 (bloc secteur, embase jack 5 A,
+  porte-fusible et fusibles, SN74AHCT125N et support, régulateur Pololu S13V30F5, 1N5822,
+  2N7000, passifs, barrettes femelles 1 × 40, borniers débrochables 5,08 mm 5 pôles et 3,81 mm
+  2 pôles, XT30, coupleur 4 × AA et piles, poussoir, plaque à pastilles).
+- [ ] **P0 — Valider sur carte le firmware de réception `strip-test`** (`firmware/strip-test`,
+  écrit le 2026-10-09, compilé, pas encore flashé : carte absente) : `make run CRATE=strip-test
+  SECS=40` ; attendu sur la carte seule : voyant orange (GPIO5 en l'air = piles), bleu pendant
+  un appui sur BOOT, journal des étapes et des plafonds ; puis `make image CRATE=strip-test
+  RELEASE=1` pour l'image à flasher avant de remettre la carte.
+- [ ] **P1 — Relire le schéma KiCad** `hardware/carte-support/` (généré le 2026-10-09, ERC
+  0 erreur 0 avertissement, `make schema`) : à faire relire par le réalisateur, qui peut le
+  réorganiser ; joindre `dist/carte-support.pdf` au dossier ; attribuer l'empreinte du module
+  Pololu une fois le module en main.
+- [ ] **P0 — Trouver le réalisateur** : fablab ou makerspace proche (membres pratiquant
+  Arduino/NeoPixel), club de radioamateurs ou d'électronique, électronicien indépendant ; lui
+  remettre le PDF (`make dossier`), le schéma KiCad, la carte flashée avec `strip-test`, le
+  ruban et les composants.
+- [ ] **P1 — Réception** : dérouler `FABRICATION.md` §11 avec le réalisateur (secteur, piles,
+  les deux) ; récupérer le schéma tel que réalisé et les mesures ; puis passer `LED_COUNT` à 144
+  et les plafonds aux valeurs retenues (§2.2) et flasher le firmware définitif.
+- [ ] **P1 — Essais puis choix de la forme** : ruban entier en main, décider forme (disque par la
+  tranche, rectangle…) et longueur ; si coupe, faire câbler la nouvelle extrémité (deux fils)
+  et ajuster `LED_COUNT`.
+- [ ] **P2 — Applique et boîtier** (hors dossier, `FABRICATION.md` §13 pour la proposition) :
+  intérieur blanc mat, diffuseur opale, carte support au dos avec jack, poussoir, logement des
+  piles et USB-C accessibles ; à faire soi-même ou seconde demande au fablab (découpe laser,
+  impression 3D).
 
 ---
 

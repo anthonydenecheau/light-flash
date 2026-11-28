@@ -7,7 +7,9 @@ Firmware en Rust (`std`, ESP-IDF v5.3.2).
 |---|---|
 | `CLAUDE.md` | Chaîne de compilation, conventions, pièges connus |
 | `BACKLOG.md` | Préconisations et tâches : architecture, bugs, optimisations, déploiement |
-| `HARDWARE.md` | Prototype du ruban : achats, câblage, sécurité, mise en route |
+| `HARDWARE.md` | Référence interne du matériel : contraintes électriques, broches, sécurité |
+| `FABRICATION.md` | Dossier à remettre au réalisateur de l'électronique : paramètres, schéma, nomenclature, interface avec la carte, tests de réception |
+| `ACHATS.md` | Liste d'achats chiffrée (Gotronic, Farnell), quantités et prix relevés le 2026-10-09 |
 | `MANUEL.md` | Manuel utilisateur : mise en service, puis interface et dépannage |
 | `REFERENCES.md` | Liens utiles |
 
@@ -22,6 +24,7 @@ cfg.toml.example          modèle d'identifiants Wi-Fi, à copier en cfg.toml (i
 Makefile                  point d'entrée unique de toutes les commandes
 firmware/light-flash      firmware principal
 firmware/hardware-check   test de la carte : Wi-Fi + LED embarquée
+firmware/strip-test       firmware de réception de la carte support (ruban, bouton, secteur ou piles)
 crates/light-core         domaine (état, commandes, rendu, puissance, API JSON, scènes, horaires), sans dépendance ESP
 crates/rgb-led            driver WS2812 via RMT (N pixels)
 crates/wifi               Wi-Fi station ou point d'accès

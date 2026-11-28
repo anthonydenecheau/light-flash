@@ -18,11 +18,30 @@ et ne contiennent **aucune mention de Claude** : pas de `Co-Authored-By`, pas de
 - Carte ESP32-C3-DevKit-RUST-1 : LED WS2812 embarquée sur GPIO2 (RMT canal 0, sert de voyant
   d'état), bouton BOOT sur GPIO9, capteurs I2C sur GPIO8/GPIO10, USB sur GPIO18/19.
 - Source lumineuse : ruban **WS2812B 5 V, 1 m, 144 LED, IP65**. Données sur **GPIO3** (RMT canal 1)
-  via un adaptateur de niveau 74AHCT125 et une résistance de 330 Ω. Alimentation 5 V externe de
-  8 à 10 A, masse commune avec la carte. Jusqu'à 8,6 A en blanc plein : le courant du ruban ne
-  passe jamais par la breadboard ni par la broche 5V de la carte quand l'USB est branché.
-- Aucun prototype construit au 2026-10-04. Guide de montage complet (contraintes, achats, câblage,
-  sécurité, mise en route) dans `HARDWARE.md` ; tâches correspondantes dans `BACKLOG.md` §6.
+  via un adaptateur de niveau 74AHCT125 et une résistance de 330 Ω. Alimentation secteur 5 V
+  5 A par jack (plafond logiciel 3 A) **et piles** (décidé le 2026-10-09) : entrée 3 à 12 V
+  régulée à 5 V sur la carte support (module Pololu S13V30F5, ou S13V15F5 avec plafond 0,8 A),
+  priorité automatique au secteur
+  (diode + coupure du régulateur), plafond logiciel 1 A sur piles ; source lue sur **GPIO5**
+  (secteur présent, numérique) et tension des piles sur **GPIO4** (ADC1 canal 4, diviseur
+  100 kΩ / 20 kΩ) ; GPIO0 et GPIO1 sont pris par le quartz 32 kHz de la carte. Masse commune.
+  Jusqu'à 8,6 A en blanc plein pour 144 LED : le courant du ruban ne passe jamais par la
+  breadboard ni par la carte. La broche 5V de la carte (nette VBUS) est protégée par une diode
+  Schottky série côté USB (vérifié sur le schéma KiCad le 2026-10-09) : alimentation externe
+  possible, USB branché ou non. Ruban livré entier ; forme de l'applique et longueur définitive
+  décidées après essais.
+- Aucun prototype construit au 2026-10-09. La réalisation de l'électronique est **confiée à un
+  tiers** (décision du 2026-10-09, le propriétaire n'est pas électronicien) : dossier autonome à
+  lui remettre dans `FABRICATION.md` (formule retenue : **carte support enfichable** sur deux
+  barrettes femelles 1 × 16 et 1 × 12, borniers débrochables 5,08 mm 5 pôles pour le ruban et
+  3,81 mm 2 pôles pour le bouton, XT30 pour les piles, ruban préparé par le réalisateur ;
+  paramètres à confirmer,
+  schéma, liste d'achats, interface avec la carte, tests de réception, livrables) ; `make dossier`
+  en produit le PDF à envoyer (`dist/FABRICATION.pdf`, feuille de style `assets/dossier.css`) ;
+  `ACHATS.md` = la même liste chiffrée avec les références Gotronic et Farnell (prix du
+  2026-10-09, ≈ 110 € hors port) et les écarts retenus faute de disponibilité en France ;
+  `HARDWARE.md` reste la référence interne ; tâches dans `BACKLOG.md` §6. Côté projet restent le
+  firmware, le firmware de réception à flasher sur la carte remise au réalisateur, et la réception.
 - `MANUEL.md` est le manuel **utilisateur** (pas développeur) : français, sans commande ni jargon,
   à tenir à jour quand un comportement visible change (couleurs de signalisation, boutons,
   adresses, procédure de configuration).
@@ -36,11 +55,13 @@ d'ESP-IDF, versions communes dans `[workspace.dependencies]`, `Cargo.lock` commi
 |---|---|---|
 | `firmware/light-flash/` | binaire | Firmware principal : tâche lumière (`light_task.rs`, 50 images/s, seule à parler au driver, rend les indications système si présentes), thread de persistance (`persistence.rs`, NVS après 2 s de calme), thread réseau (`network.rs` : possède le driver Wi-Fi, reconnexion avec backoff, repli point d'accès `light-flash` après 90 s, nouvel essai station toutes les 2 min, commandes `Connect` du provisioning), thread de provisioning (`provisioning.rs` : possède NimBLE, service Improv, bouton BOOT, reset usine), mDNS, serveur HTTP démarré avant le réseau, mise à jour OTA (`update.rs`), scènes et programmation (`automation.rs` : SNTP, fuseau POSIX, minuterie, horaires ; `tick` appelé chaque seconde par la boucle principale, pas de thread). Démarre dans le dernier état enregistré, sinon allumée en blanc chaud. |
 | `firmware/hardware-check/` | binaire | Test de la carte : Wi-Fi STA + clignotement LED bleu/vert (rouge si échec Wi-Fi). |
+| `firmware/strip-test/` | binaire | **Firmware de réception** de la carte support (`FABRICATION.md` §11), sans Wi-Fi ni BLE : voyant GPIO2 vert (secteur, GPIO5 haut) / orange (piles) / bleu (bouton GPIO9 enfoncé) ; ruban GPIO3 (144 LED) en boucle : éteint, 8 LED rouges, chenillard, arc-en-ciel 25 %, rampe de blanc par paliers de 10 %, plafonnée par `power::limit` à 3 A (secteur) ou 1 A (piles). À flasher sur la carte remise au réalisateur (`make run CRATE=strip-test`). |
 | `crates/light-core/` | lib | Domaine **sans dépendance ESP** : `LightState` (+ `to_bytes`/`from_bytes` versionnés, `Display`), `LightCommand`, `Effect`, `Renderer`, `Gamma`, `power::limit` (plafond de courant), `api::{LightView, LightPatch}` (JSON), `persist::SaveScheduler` (écriture différée), `reconnect::Policy` (reconnexion Wi-Fi), `status::Indication` (signalisation lumineuse), `button::ButtonTracker` (appui court/long), `scenes::{Scene, SceneList}` (8 scènes, JSON), `schedule::{Schedule, Entry, Runner, SleepTimer}` (horaires hebdomadaires évalués sur une `LocalTime` injectée, minuterie), `SharedState`, `SharedIndication`. Testé sur l'hôte. |
 | `crates/improv/` | lib | Protocole Improv Wi-Fi BLE **sans dépendance ESP** : UUID, paquets RPC (checksum), `Machine` (autorisation, provisioning, résultat). Testé sur l'hôte. |
 | `crates/rgb-led/` | lib | Driver WS2812 via RMT (API `rmt-legacy`), N pixels (`set_pixels`), impulsions précalculées. |
 | `crates/wifi/` | lib | Wi-Fi bloquant sur un driver réutilisable : `connect_sta` (15 s max) et `start_access_point`, plus le raccourci `wifi()` pour `hardware-check`. |
 | `crates/storage/` | lib | NVS (espace `light`) : identifiants Wi-Fi, dernier état de la lampe (`light_state`, 7 octets versionnés), nom de la lampe, serveur de mises à jour, documents JSON (`scenes`, `schedule`, `tz`, 3 900 octets max chacun via `json`/`set_json`) ; `factory_reset` ; `SharedStorage` + `storage::lock`. |
+| `hardware/carte-support/` | KiCad | Schéma de la carte support (`carte-support.kicad_sch`, format KiCad 8, schéma à labels, bibliothèque `carte_support.kicad_sym` + `sym-lib-table`, empreintes `Rust_Board.pretty` copiées d'esp-rust-board sous CERN-OHL-P avec `fp-lib-table`, `Rust_Board_Shield` pour les deux rangées) ; `make schema` = ERC (échec sur erreur) + PDF dans `dist/`. Vérifié le 2026-10-09 avec KiCad 9 : 0 erreur, 0 avertissement. Fait foi après édition dans KiCad, `FABRICATION.md` à tenir en cohérence. |
 | `crates/http-server/` | lib | `GET /` page de pilotage (HTML + CSS + JS vanilla en français, logo en data URI, **gzip préparé par `build.rs`**, ~17 Ko servis), `/icon-192.png`, `/manifest.json` (écran d'accueil), `GET /api/status` (`StatusView`), `GET /api/peers` (`PeerView`, mode groupe), `GET/POST /api/light` (`LightView` / `LightPatch`), `POST /connect`, `POST /api/name`, `POST /api/system/{restart,forget-wifi,ble}` (`SystemHooks`), `GET /api/update` + `POST /api/update/{check,install,url}` (`UpdateHooks`), `GET /api/automation` + `POST /api/scenes`, `/api/scenes/{apply,delete}`, `/api/schedule`, `/api/timer`, `/api/time` (trait `Automation`), et avec la feature `debug-hooks` du firmware `DebugHooks` (`/api/debug/wifi-disconnect`, `improv-authorize`, `ble-off`). Tout est passé via `HttpContext` ; CORS `*` sur les réponses JSON ; corps JSON limités à 1 Ko. |
 
 Fichiers racine : `Cargo.toml` (membres, versions, profils), `.cargo/config.toml` (cible, `ldproxy`,
@@ -91,6 +112,12 @@ Branche distante `origin/feature/connect2Wifi` : intégrée et obsolète, peut �
   exemple garde un `build.rs` appelant `embuild::espidf::sysenv::output()`.
 - Outils installés par `make setup` ; `make doctor` vérifie l'installation et détecte la carte.
   La première compilation télécharge et compile ESP-IDF (plusieurs minutes, ~2 Go).
+- **Piège Ubuntu récent (constaté le 2026-10-09)** : libxml2 2.14+ ne fournit plus `libxml2.so.2`,
+  qu'exige l'`esp-clang` 16 installé par esp-idf-sys pour bindgen. Symptôme : « tool esp-clang …
+  cannot be run … libxml2.so.2 », puis esp-idf-sys **supprime** l'outil et le retélécharge à chaque
+  build. Remède sans sudo : `make setup-compat` crée `~/.local/lib/libxml2-compat/libxml2.so.2`
+  (lien vers `libxml2.so.16`, symboles non versionnés) et le Makefile exporte `LD_LIBRARY_PATH`
+  dessus ; `make doctor` le vérifie. Intégré à `make setup`.
 
 ## Commandes : tout passe par le Makefile
 
@@ -106,6 +133,7 @@ make build-all                              # tout le workspace, exemples compri
 make check / make clippy / make fmt / make lint
 make test                                   # tests hôte des crates sans dépendance ESP (light-core)
 make run     [CRATE=...] [RELEASE=1] [PORT=/dev/ttyACM0]   # flash + moniteur (cargo run)
+make run CRATE=strip-test SECS=30           # firmware de réception (carte support, ruban, piles)
 make flash / make monitor / make erase
 make example CRATE=rgb-led EX=ws2812        # exemple d'une lib (EX=wifi nécessite cfg.toml)
 make example CRATE=rgb-led EX=led_probe     # diagnostic LED : GPIO2 et GPIO8 en couleurs pleines
@@ -115,11 +143,13 @@ make example CRATE=rgb-led EX=ws2812 SECS=40   # idem pour run / example
 make image   RELEASE=1                      # dist/light-flash-release.bin flashable seul (câble)
 make publish NOTES="..."                    # image release + manifest.json dans dist/update/ (OTA)
 make serve-update                           # sert dist/update/ sur le port 8000
+make dossier                                # dist/FABRICATION.pdf : dossier à remettre au réalisateur
+make schema                                 # ERC + PDF du schéma KiCad de la carte support (make setup-kicad avant)
 make clean
 ```
 
 `CRATE` vaut `light-flash` par défaut ; valeurs possibles : `light-flash`, `hardware-check`,
-`light-core`, `rgb-led`, `wifi`. Profils : debug `opt-level = "z"`, release `opt-level = "s"`.
+`strip-test`, `light-core`, `rgb-led`, `wifi`. Profils : debug `opt-level = "z"`, release `opt-level = "s"`.
 `clippy` et `check` nécessitent qu'ESP-IDF ait déjà été construit une fois. Sans `cfg.toml` à la
 racine, `build-all`, `check` et `clippy` excluent `hardware-check`.
 

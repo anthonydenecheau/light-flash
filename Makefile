@@ -7,11 +7,18 @@
 #   make run    RELEASE=1 PORT=/dev/ttyACM0 flash + moniteur série
 #   make example CRATE=rgb-led EX=ws2812    lance un exemple d'une lib
 #   make test                               tests sur l'hôte (crates sans dépendance ESP)
+#   make dossier                            dist/FABRICATION.pdf, dossier à remettre au réalisateur
+#   make schema                             ERC + PDF du schéma KiCad de la carte support (dist/)
 
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 # rustup/cargo ne sont pas forcément dans le PATH d'un shell non interactif (CI, cron, agents).
 export PATH := $(HOME)/.cargo/bin:$(PATH)
+# Ubuntu récent (libxml2 2.14+) ne fournit plus libxml2.so.2, qu'exige l'esp-clang 16 installé par
+# esp-idf-sys pour bindgen ; sans elle l'outil est déclaré cassé et supprimé à chaque build. Un lien
+# vers libxml2.so.16 (symboles non versionnés, usage marginal par clang) suffit : make setup-compat.
+XML2_COMPAT := $(HOME)/.local/lib/libxml2-compat
+export LD_LIBRARY_PATH := $(XML2_COMPAT)$(if $(LD_LIBRARY_PATH),:$(LD_LIBRARY_PATH))
 
 # ---- Paramètres ------------------------------------------------------------
 CRATE   ?= light-flash
@@ -30,7 +37,7 @@ UPDATE_URL ?= http://$(shell hostname -I 2>/dev/null | awk '{print $$1}'):8000
 NOTES ?=
 
 # Crates du workspace, et sous-ensemble testable sur l'hôte (sans dépendance ESP).
-BINS        := light-flash hardware-check
+BINS        := light-flash hardware-check strip-test
 LIBS        := light-core rgb-led wifi storage http-server improv
 HOST_CRATES := light-core improv
 CRATES      := $(BINS) $(LIBS)
@@ -79,9 +86,9 @@ NONINT     := $(if $(SECS),--non-interactive,)
 # fait échouer tout le workspace, on l'exclut donc des cibles globales.
 WS_EXCLUDE := $(if $(wildcard cfg.toml),,--exclude hardware-check)
 
-.PHONY: help setup setup-system setup-rust setup-serial doctor \
+.PHONY: help setup setup-system setup-rust setup-serial setup-compat doctor \
         build build-all release check clippy fmt fmt-check lint test clean \
-        run flash monitor erase example image size publish serve-update
+        run flash monitor erase example image size publish serve-update dossier schema setup-kicad
 
 # ---- Aide ------------------------------------------------------------------
 help: ## Affiche cette aide
@@ -90,12 +97,12 @@ help: ## Affiche cette aide
 	@echo "Variables : CRATE=$(CRATE) ($(CRATES))  RELEASE=$(RELEASE)  FEATURES=$(FEATURES)  PORT=$(PORT)  EX=$(EX)  SECS=$(SECS)  VERSION=$(VERSION)  UPDATE_URL=$(UPDATE_URL)"
 
 # ---- Installation (Ubuntu) -------------------------------------------------
-setup: setup-system setup-rust setup-serial doctor ## Installe tout : paquets, toolchain Rust, outils ESP, accès série
+setup: setup-system setup-rust setup-compat setup-serial doctor ## Installe tout : paquets, toolchain Rust, outils ESP, accès série
 
 setup-system: ## Paquets Ubuntu requis par esp-idf-sys, bindgen et espflash (sudo)
 	sudo apt-get update
 	sudo apt-get install -y build-essential curl git python3 python3-pip python3-venv \
-	    cmake ninja-build clang libclang-dev pkg-config libssl-dev libudev-dev
+	    cmake ninja-build clang libclang-dev pkg-config libssl-dev libudev-dev python3-markdown
 
 setup-rust: ## Toolchains stable (tests hôte) et nightly épinglée (cible) + ldproxy + espflash
 	rustup toolchain install stable
@@ -110,13 +117,25 @@ setup-serial: ## Accès à /dev/ttyACM0 : groupe dialout + règle udev (sudo, se
 	sudo udevadm control --reload-rules && sudo udevadm trigger
 	@echo ">> Se déconnecter puis se reconnecter pour que le groupe dialout soit pris en compte."
 
+setup-compat: ## Lien libxml2.so.2 -> libxml2.so.16 pour esp-clang sur Ubuntu récent (sans sudo)
+	@if ldconfig -p | grep -q 'libxml2.so.2 '; then echo ">> libxml2.so.2 fournie par le système, rien à faire"; \
+	else SO16=$$(ldconfig -p | awk '/libxml2.so.16 /{print $$NF; exit}'); test -n "$$SO16" || { echo "libxml2.so.16 introuvable : sudo apt-get install libxml2"; exit 1; }; \
+	  mkdir -p $(XML2_COMPAT) && ln -sf "$$SO16" $(XML2_COMPAT)/libxml2.so.2 && echo ">> $(XML2_COMPAT)/libxml2.so.2 -> $$SO16"; fi
+
+setup-kicad: ## KiCad et ses bibliothèques (sudo), pour make schema
+	sudo apt-get update
+	sudo apt-get install -y kicad kicad-symbols kicad-footprints
+
 doctor: ## Vérifie la présence des outils et de la carte
 	@echo "Toolchain cible attendue : $(TOOLCHAIN)"
 	@rustup toolchain list 2>/dev/null | grep -q "$(TOOLCHAIN)" && echo "  [ok] toolchain $(TOOLCHAIN)" || echo "  [!!] toolchain $(TOOLCHAIN) absente : make setup-rust"
 	@rustup toolchain list 2>/dev/null | grep -q "^stable" && echo "  [ok] toolchain stable (tests hôte)" || echo "  [!!] toolchain stable absente : make setup-rust"
 	@for t in ldproxy espflash cargo-espflash; do command -v $$t >/dev/null && echo "  [ok] $$t" || echo "  [!!] $$t absent : make setup-rust"; done
 	@for p in cmake ninja clang python3 pkg-config; do command -v $$p >/dev/null && echo "  [ok] $$p" || echo "  [!!] $$p absent : make setup-system"; done
+	@if ldconfig -p | grep -q 'libxml2.so.2 ' || test -e $(XML2_COMPAT)/libxml2.so.2; then echo "  [ok] libxml2.so.2 (esp-clang)"; else echo "  [!!] libxml2.so.2 absente : make setup-compat (sinon esp-clang est supprimé à chaque build)"; fi
 	@id -nG | grep -qw dialout && echo "  [ok] groupe dialout" || echo "  [!!] pas dans le groupe dialout : make setup-serial"
+	@python3 -c 'import markdown' 2>/dev/null && echo "  [ok] module Python markdown (make dossier)" || echo "  [--] module Python markdown absent : make setup-system (requis par make dossier)"
+	@command -v kicad-cli >/dev/null && echo "  [ok] kicad-cli (make schema)" || echo "  [--] kicad-cli absent : make setup-kicad (requis par make schema)"
 	@if ls /dev/ttyACM* >/dev/null 2>&1; then \
 	    for d in /dev/ttyACM*; do if [ -w $$d ]; then echo "  [ok] carte : $$d"; else echo "  [!!] carte $$d non accessible en écriture (groupe dialout : se reconnecter)"; fi; done; \
 	else echo "  [--] aucune carte détectée (/dev/ttyACM*)"; fi
@@ -204,3 +223,28 @@ serve-update: ## Sert dist/update/ sur le port 8000 (Ctrl-C pour arrêter)
 
 size: build ## Taille de l'ELF produit
 	@ls -l $(ELF)
+
+# ---- Documents -------------------------------------------------------------
+DOSSIER_MD  := FABRICATION.md
+DOSSIER_CSS := assets/dossier.css
+
+dossier: ## Génère dist/FABRICATION.pdf, le dossier à remettre au réalisateur (python3-markdown + Chrome sans tête)
+	@python3 -c 'import markdown' 2>/dev/null || { echo "module Python markdown absent : make setup-system"; exit 1; }
+	@command -v google-chrome >/dev/null || { echo "google-chrome absent (rendu PDF)"; exit 1; }
+	mkdir -p $(DIST)
+	{ printf '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Dossier de fabrication light-flash</title><style>\n'; \
+	  cat $(DOSSIER_CSS); printf '</style></head><body>\n'; \
+	  python3 -m markdown -x tables -x fenced_code -o html $(DOSSIER_MD); printf '</body></html>\n'; } > $(DIST)/FABRICATION.html
+	google-chrome --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf=$(DIST)/FABRICATION.pdf file://$(CURDIR)/$(DIST)/FABRICATION.html 2>/dev/null
+	@ls -l $(DIST)/FABRICATION.pdf
+
+SCHEMA := hardware/carte-support/carte-support.kicad_sch
+
+schema: ## Contrôle électrique (ERC) du schéma KiCad de la carte support et export PDF dans dist/ (kicad-cli requis)
+	@command -v kicad-cli >/dev/null || { echo "kicad-cli absent : make setup-kicad"; exit 1; }
+	mkdir -p $(DIST)
+	@# Rapport complet (avertissements compris), puis échec seulement sur les erreurs.
+	kicad-cli sch erc --severity-all -o $(DIST)/carte-support-erc.txt $(SCHEMA) >/dev/null ; tail -1 $(DIST)/carte-support-erc.txt
+	kicad-cli sch erc --severity-error --exit-code-violations -o $(DIST)/carte-support-erc-erreurs.txt $(SCHEMA) >/dev/null || { cat $(DIST)/carte-support-erc-erreurs.txt ; exit 1 ; }
+	kicad-cli sch export pdf -o $(DIST)/carte-support.pdf $(SCHEMA)
+	@ls -l $(DIST)/carte-support.pdf

@@ -1430,6 +1430,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "strip-test"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+ "embuild",
+ "esp-idf-svc",
+ "light-core",
+ "log",
+ "rgb-led",
+]
+
+[[package]]
 name = "strum"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

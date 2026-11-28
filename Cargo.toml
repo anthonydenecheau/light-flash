@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "firmware/light-flash",
     "firmware/hardware-check",
+    "firmware/strip-test",
     "crates/light-core",
     "crates/rgb-led",
     "crates/wifi",
